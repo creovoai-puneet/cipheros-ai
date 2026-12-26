@@ -1,4 +1,4 @@
--- CipherOS AI — Supabase Schema with Server-Enforced Owner Unlimited & 7-Day Limited Trial
+-- DarkPlus AI — Supabase Schema with Server-Enforced Owner Unlimited & 7-Day Limited Trial
 -- Run inside Supabase SQL Editor (Free Tier, no credit card required).
 
 create table if not exists public.profiles (
@@ -16,7 +16,7 @@ create table if not exists public.profiles (
 );
 
 -- Automatically grant OWNER unlimited role to verified owner emails only
-create or replace function public.handle_new_cipheros_user()
+create or replace function public.handle_new_darkplus_user()
 returns trigger language plpgsql security definer as $$
 begin
   insert into public.profiles (id, email, role)
@@ -33,10 +33,10 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created_cipheros on auth.users;
-create trigger on_auth_user_created_cipheros
+drop trigger if exists on_auth_user_created_darkplus on auth.users;
+create trigger on_auth_user_created_darkplus
   after insert on auth.users
-  for each row execute function public.handle_new_cipheros_user();
+  for each row execute function public.handle_new_darkplus_user();
 
 alter table public.profiles enable row level security;
 

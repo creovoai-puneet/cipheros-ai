@@ -1,5 +1,5 @@
 /**
- * CipherOS AI — Optional Razorpay Auto-Renewal Backend Blueprint
+ * DarkPlus AI — Optional Razorpay Auto-Renewal Backend Blueprint
  *
  * When you are ready for TRUE automatic recurring billing (UPI AutoPay / Card Subscriptions),
  * deploy this on Render Free with these environment variables (NEVER commit secrets!):

@@ -1,4 +1,4 @@
-# CipherOS AI — Cyber AI Command Center & Promo Studio
+# DarkPlus AI — Cyber AI Command Center & Promo Studio
 
 Zero-card, static-first AI SaaS workspace with a sleek obsidian & emerald cyber-terminal theme.
 

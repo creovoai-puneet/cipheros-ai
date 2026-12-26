@@ -2,7 +2,7 @@
   "use strict";
 
   const CFG = window.HARKFLOW_CONFIG;
-  const STORE_KEY = "cipheros_ai_state_v1";
+  const STORE_KEY = "darkplus_ai_state_v1";
 
   const ICONS = {
     chat: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
@@ -74,7 +74,7 @@
       chat: [
         {
           role: "ai",
-          text: ">_ CipherOS AI initialized.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, QuickBolt AI).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
+          text: ">_ DarkPlus AI initialized.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, QuickBolt AI).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
           engine: "SYSTEM",
           ts: Date.now()
         }
@@ -104,7 +104,7 @@
         kicker: ">_ LIVE NOW",
         headline: "ALL AI TOOLS.\nONE TERMINAL.",
         subtitle: "Scripts, Captions, Posters, SEO & App Promo",
-        brand: "CIPHEROS AI  •  @QUICKBOLTAI"
+        brand: "DARKPLUS AI  •  @QUICKBOLTAI"
       }
     };
   }
@@ -523,7 +523,7 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="command-hero">
         <div class="terminal-bar">
-          <span class="terminal-dots"><i></i><i></i><i></i> &nbsp;root@cipheros:~/${escapeHtml(state.user.role)}</span>
+          <span class="terminal-dots"><i></i><i></i><i></i> &nbsp;root@darkplus:~/${escapeHtml(state.user.role)}</span>
           <span>${eng.live ? "● LIVE LLM READY" : "● TEMPLATE MODE"}</span>
         </div>
         <h1 class="page-title"><span class="prefix">&gt;_</span>${escapeHtml(CFG.appName)} Command Center</h1>
@@ -686,7 +686,7 @@ QUICK ECOSYSTEM LINKS:
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "Thinking..."; }
 
     const res = await callAI(
-      "You are CipherOS AI, a sharp, practical assistant for creators, marketers and founders. Give crisp, actionable answers in the user's language (Hinglish or English).",
+      "You are DarkPlus AI, a sharp, practical assistant for creators, marketers and founders. Give crisp, actionable answers in the user's language (Hinglish or English).",
       text,
       "chat"
     );
@@ -772,7 +772,7 @@ QUICK ECOSYSTEM LINKS:
       btn.disabled = true;
       btn.textContent = "Generating...";
 
-      const sys = `You are CipherOS AI executing module "${active.name}". Write in ${lang}, optimized for ${platform}. Keep formatting crisp and ready to copy-paste.`;
+      const sys = `You are DarkPlus AI executing module "${active.name}". Write in ${lang}, optimized for ${platform}. Keep formatting crisp and ready to copy-paste.`;
       const eng = activeEngineLabel();
       let res;
       if (eng.live) {
@@ -879,7 +879,7 @@ QUICK ECOSYSTEM LINKS:
     document.getElementById("downloadPosterBtn").addEventListener("click", () => {
       const canvas = document.getElementById("posterCanvas");
       const a = document.createElement("a");
-      a.download = `cipheros-${state.poster.size}.png`;
+      a.download = `darkplus-${state.poster.size}.png`;
       a.href = canvas.toDataURL("image/png");
       a.click();
       showToast("PNG downloaded!");
@@ -943,7 +943,7 @@ QUICK ECOSYSTEM LINKS:
     ctx.fillText(kTxt, cx, ky + 27);
 
     // Headline lines
-    const lines = (p.headline || "CIPHEROS AI").split("\n").slice(0, 4);
+    const lines = (p.headline || "DARKPLUS AI").split("\n").slice(0, 4);
     const maxW = W - pad * 2 - 110;
     let hSize = isWide ? 74 : (H > W ? 86 : 78);
     ctx.font = `700 ${hSize}px "JetBrains Mono", monospace`;
@@ -1121,7 +1121,7 @@ QUICK ECOSYSTEM LINKS:
       const blob = new Blob([csv], { type: "text/csv" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "cipheros-queue.csv";
+      a.download = "darkplus-queue.csv";
       a.click();
       showToast("CSV exported!");
     });
@@ -1422,7 +1422,7 @@ QUICK ECOSYSTEM LINKS:
 
   function openCheckoutModal(amt, symbol, period, currency) {
     const modal = document.getElementById("modalRoot");
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(CFG.payments.upiId)}&pn=${encodeURIComponent(CFG.payments.upiPayeeName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("CipherOS AI Pro Advance")}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(CFG.payments.upiId)}&pn=${encodeURIComponent(CFG.payments.upiPayeeName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("DarkPlus AI Pro Advance")}`;
     modal.innerHTML = `
       <div class="modal-backdrop" id="coBackdrop">
         <div class="modal-card">

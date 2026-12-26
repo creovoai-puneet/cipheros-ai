@@ -3,7 +3,7 @@
  * Safe to host on GitHub Pages. NEVER put private API secrets here.
  */
 window.HARKFLOW_CONFIG = {
-  appName: "CipherOS AI",
+  appName: "DarkPlus AI",
   tagline: "CYBER AI COMMAND CENTER",
   supportEmail: "Ghaintyaar5@gmail.com",
   ownerEmails: [
