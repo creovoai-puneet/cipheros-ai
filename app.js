@@ -1140,7 +1140,8 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="page-title"><span class="prefix">&gt;_</span>Plans & Billing</h1>
+          <div style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ok);background:var(--ok-soft);padding:3px 10px;border-radius:999px;margin-bottom:8px;">● LIVE PAYMENT MODE &bull; TEST MODE OFF</div>
+          <h1 class="page-title">Plans &amp; Billing</h1>
           <p class="page-sub">7-day limited free trial first — full payment in advance before unlocking Pro. Strict No-Refund policy after activation.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1423,6 +1424,7 @@ QUICK ECOSYSTEM LINKS:
 
   function openCheckoutModal(amt, symbol, period, currency) {
     const modal = document.getElementById("modalRoot");
+    const autoReady = Boolean(CFG.payments.autoRenewBackendReady && CFG.payments.autoRenewApiBase);
     const upiUrl = `upi://pay?pa=${encodeURIComponent(CFG.payments.upiId)}&pn=${encodeURIComponent(CFG.payments.upiPayeeName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("DarkPlus AI Pro Advance")}`;
     modal.innerHTML = `
       <div class="modal-backdrop" id="coBackdrop">
@@ -1431,17 +1433,23 @@ QUICK ECOSYSTEM LINKS:
             <h2>Advance Checkout (${symbol}${amt}${period})</h2>
             <button class="icon-btn" id="closeCoBtn">✕</button>
           </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ok);background:var(--ok-soft);padding:3px 10px;border-radius:999px;margin-bottom:10px;">
+            ● LIVE PAYMENT (${autoReady ? "AUTO-RENEW ACTIVE" : "DIRECT ADVANCE • TEST OFF"})
+          </div>
           <div class="notice-box" style="margin-bottom:12px;">
-            <strong>Policy Disclosure:</strong> Full ${symbol}${amt} (${currency}) payment is collected <strong>in advance</strong>. No refunds once Pro access is activated.
+            <strong>Policy Disclosure:</strong> Full ${symbol}${amt} (${currency}) payment is collected <strong>in advance</strong>. Strictly <strong>no refunds</strong> once Pro access is activated.
           </div>
           <label class="check-row">
             <input type="checkbox" id="agreeNoRefund" />
             <span>I have tested the 7-day trial and agree to the <strong>Full Advance Payment &amp; Strict No-Refund Policy</strong> (<a href="./terms.html" target="_blank">read terms</a>).</span>
           </label>
           <div id="payActionsWrap" style="opacity:0.45;pointer-events:none;transition:opacity 0.2s ease;">
+            ${autoReady ? `
+              <button class="btn btn-primary btn-full" id="startAutoRenewBtn" style="margin-bottom:10px;">Start Auto-Renew Subscription (${symbol}${amt}${period})</button>
+            ` : ""}
             ${currency === "INR" ? `
               <div class="field">
-                <label>Option 1 — Direct UPI (0% Fee)</label>
+                <label>Option 1 — Direct UPI (Live • 0% Fee)</label>
                 <div class="copy-row">
                   <span>${escapeHtml(CFG.payments.upiId)}</span>
                   <button class="btn btn-secondary btn-sm" id="copyUpiBtn">Copy</button>
@@ -1449,10 +1457,22 @@ QUICK ECOSYSTEM LINKS:
               </div>
               <a class="btn btn-primary btn-full" href="${upiUrl}" style="margin-bottom:10px;">Open GPay / PhonePe / Paytm (₹${amt})</a>
             ` : ""}
-            <a class="btn btn-secondary btn-full" href="${escapeHtml(CFG.payments.razorpayMeUrl)}" target="_blank" rel="noopener">Pay via Razorpay.me (Cards / UPI / Global) ↗</a>
-            <p style="font-size:11.5px;color:var(--ink-muted);margin:10px 0 0;">
-              After paying, email your UTR / receipt screenshot to <strong>${escapeHtml(CFG.supportEmail)}</strong> for manual verification (until Razorpay Subscriptions auto-renew API keys are added).
-            </p>
+            <a class="btn btn-secondary btn-full" href="${escapeHtml(CFG.payments.razorpayMeUrl)}" target="_blank" rel="noopener" style="margin-bottom:12px;">Pay via Razorpay.me (Live Cards / UPI / Global) ↗</a>
+
+            <div style="border-top:1px solid var(--border);padding-top:12px;">
+              <div class="field" style="margin-bottom:8px;">
+                <label for="payEmail">Your Account Email</label>
+                <input class="input" id="payEmail" type="email" value="${escapeHtml(state.user.email)}" placeholder="you@gmail.com" />
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="payUtr">UTR / Razorpay Payment Reference ID</label>
+                <input class="input mono" id="payUtr" placeholder="e.g., 436128945102 or pay_..." />
+              </div>
+              <button class="btn btn-secondary btn-full" id="submitUtrBtn">Send Receipt for Pro Activation</button>
+              <p style="font-size:11.5px;color:var(--ink-muted);margin:8px 0 0;">
+                Saves your reference &amp; opens an email to <strong>${escapeHtml(CFG.supportEmail)}</strong> for manual verification (until Razorpay Subscriptions auto-renew API keys are deployed).
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -1465,8 +1485,50 @@ QUICK ECOSYSTEM LINKS:
       wrap.style.opacity = e.target.checked ? "1" : "0.45";
       wrap.style.pointerEvents = e.target.checked ? "auto" : "none";
     });
-    const cu = document.getElementById("copyUpiBtn");
-    if (cu) cu.addEventListener("click", () => copyText(CFG.payments.upiId, "UPI ID copied!"));
+    const cupi = document.getElementById("copyUpiBtn");
+    if (cupi) cupi.addEventListener("click", () => copyText(CFG.payments.upiId, "UPI ID copied!"));
+
+    const subBtn = document.getElementById("startAutoRenewBtn");
+    if (subBtn) subBtn.addEventListener("click", async () => {
+      const email = document.getElementById("payEmail").value.trim() || state.user.email;
+      try {
+        subBtn.disabled = true;
+        subBtn.textContent = "Creating subscription...";
+        const res = await fetch(`${CFG.payments.autoRenewApiBase.replace(/\/$/, "")}/api/create-subscription`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, currency, cycle: state.billingCycle, noRefundAccepted: true })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.shortUrl) throw new Error(data.error || "Unable to create live subscription");
+        window.open(data.shortUrl, "_blank", "noopener");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        subBtn.disabled = false;
+        subBtn.textContent = `Start Auto-Renew Subscription (${symbol}${amt}${period})`;
+      }
+    });
+
+    document.getElementById("submitUtrBtn").addEventListener("click", () => {
+      const email = document.getElementById("payEmail").value.trim();
+      const utr = document.getElementById("payUtr").value.trim();
+      if (!email || !email.includes("@") || utr.length < 6) {
+        return showToast("Enter valid email & UTR / Payment ID");
+      }
+      const receipts = JSON.parse(localStorage.getItem("darkplus_payment_refs") || "[]");
+      receipts.unshift({ email, utr, amount: `${symbol}${amt}${period}`, currency, noRefundAccepted: true, ts: new Date().toISOString() });
+      localStorage.setItem("darkplus_payment_refs", JSON.stringify(receipts));
+      const subj = encodeURIComponent(`DarkPlus AI Pro Payment Verification — ${symbol}${amt}${period}`);
+      const body = encodeURIComponent(
+        `Hi Puneet,\n\nI have completed my advance payment for DarkPlus AI Pro.\n` +
+        `Account Email: ${email}\nPlan: ${symbol}${amt}${period} (${currency})\nUTR / Payment ID: ${utr}\n` +
+        `No-Refund Policy Accepted: YES\nDate: ${new Date().toISOString()}\n\nPlease verify and activate Pro access.`
+      );
+      window.location.href = `mailto:${CFG.supportEmail}?subject=${subj}&body=${body}`;
+      showToast("Reference saved! Opening email app...");
+      close();
+    });
   }
 
   function addToQueue(title, platform, text) {

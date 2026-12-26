@@ -17,10 +17,12 @@ window.HARKFLOW_CONFIG = {
 
   // Live Payment Details (advance payment, strict no-refund after activation)
   payments: {
+    mode: "live",
+    testMode: false,
     upiId: "takkar.puneet123-2@okicici",
     upiPayeeName: "Puneet",
     razorpayMeUrl: "https://razorpay.me/@puneet6573",
-    // Set to true ONLY after deploying server/razorpay-subscriptions-example.js with live Razorpay API keys
+    // Set to true ONLY after deploying server/index.js on Render with live RAZORPAY_KEY_ID + SECRET + WEBHOOK_SECRET
     autoRenewBackendReady: false,
     autoRenewApiBase: ""
   },
