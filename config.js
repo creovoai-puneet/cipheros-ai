@@ -4,7 +4,7 @@
  */
 window.HARKFLOW_CONFIG = {
   appName: "DarkPlus AI",
-  tagline: "CYBER AI COMMAND CENTER",
+  tagline: "PERSONAL AI WORKSPACE",
   supportEmail: "Ghaintyaar5@gmail.com",
   ownerEmails: [
     "ghaintyaar5@gmail.com",

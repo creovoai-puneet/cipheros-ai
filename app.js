@@ -2,7 +2,7 @@
   "use strict";
 
   const CFG = window.HARKFLOW_CONFIG;
-  const STORE_KEY = "darkplus_ai_state_v1";
+  const STORE_KEY = "darkplus_ai_state_v2";
 
   const ICONS = {
     chat: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
@@ -28,6 +28,7 @@
   ];
 
   const POSTER_THEMES = [
+    { id: "alabaster", name: "Hark Alabaster", bg: "#f5f4f0", card: "#ffffff", accent: "#141413", ink: "#141413", sub: "#6e6c66" },
     { id: "emerald", name: "Obsidian Emerald", bg: "#060908", card: "#0c1411", accent: "#00e58f", ink: "#e8f5ee", sub: "#9cb3a8" },
     { id: "cyan", name: "Midnight Cyan", bg: "#050b12", card: "#0a1624", accent: "#22d3ee", ink: "#ecfeff", sub: "#94b5c4" },
     { id: "amber", name: "Breach Amber", bg: "#0d0905", card: "#1a130b", accent: "#f59e0b", ink: "#fffbeb", sub: "#c2b093" },
@@ -52,7 +53,7 @@
       }
     } catch (_) {}
     return {
-      theme: "dark",
+      theme: "light",
       view: "home",
       activeTool: "script",
       region: "IN",
@@ -74,7 +75,7 @@
       chat: [
         {
           role: "ai",
-          text: ">_ DarkPlus AI initialized.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, QuickBolt AI).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
+          text: "Welcome to DarkPlus AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, QuickBolt AI).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
           engine: "SYSTEM",
           ts: Date.now()
         }
@@ -100,9 +101,9 @@
       ],
       poster: {
         size: "1080x1080",
-        theme: "emerald",
-        kicker: ">_ LIVE NOW",
-        headline: "ALL AI TOOLS.\nONE TERMINAL.",
+        theme: "alabaster",
+        kicker: "DARKPLUS AI",
+        headline: "Create faster.\nThink clearer.",
         subtitle: "Scripts, Captions, Posters, SEO & App Promo",
         brand: "DARKPLUS AI  •  @QUICKBOLTAI"
       }
@@ -184,9 +185,9 @@
   }
 
   function activeEngineLabel() {
-    if (state.ai.provider === "gemini" && state.ai.geminiKey.trim()) return { live: true, text: "ENGINE: GEMINI LIVE" };
-    if (state.ai.provider === "groq" && state.ai.groqKey.trim()) return { live: true, text: "ENGINE: GROQ LIVE" };
-    return { live: false, text: "ENGINE: TEMPLATE" };
+    if (state.ai.provider === "gemini" && state.ai.geminiKey.trim()) return { live: true, text: "Gemini Live" };
+    if (state.ai.provider === "groq" && state.ai.groqKey.trim()) return { live: true, text: "Groq Live" };
+    return { live: false, text: "Template Mode" };
   }
 
   function updateChrome() {
@@ -477,7 +478,7 @@ DAY 7 (Sun) — Batch-create next week's 7 posts & schedule inside YouTube Studi
 TIP: Push each day's draft into Schedule Queue so nothing gets missed.`;
 
       default:
-        return `>_ Command Processed: "${topic}"
+        return `Summary for: "${topic}"
 
 ACTIONABLE PLAN:
 1. Define your single hook/headline clearly for mobile viewers.
@@ -527,11 +528,11 @@ QUICK ECOSYSTEM LINKS:
           <span>${eng.live ? "● LIVE LLM READY" : "● TEMPLATE MODE"}</span>
         </div>
         <h1 class="page-title"><span class="prefix">&gt;_</span>${escapeHtml(CFG.appName)} Command Center</h1>
-        <p class="page-sub">One cyber-terminal workspace for AI Chat, Reels/Shorts scripts, captions, PNG posters, outreach emails, SEO blogs &amp; automatic cross-promotion of your live apps.</p>
+        <p class="page-sub">Chat, draft scripts, design posters, write outreach emails, and promote your apps from one calm workspace.</p>
         <div class="command-box">
           <span class="cmd-prompt">&gt;_</span>
-          <textarea id="homeCmdInput" placeholder="Command me: e.g. Write a viral 30s Hinglish Short script promoting LinkPitch..."></textarea>
-          <button class="btn btn-primary" id="homeCmdRun">Execute</button>
+          <textarea id="homeCmdInput" placeholder="Ask DarkPlus AI to draft a post, script, email, or promo..."></textarea>
+          <button class="btn btn-primary" id="homeCmdRun">Ask</button>
         </div>
         <div class="quick-chips">
           <button class="chip" data-chip="script:3 free AI websites for students & creators">Viral Short Script</button>
@@ -545,24 +546,24 @@ QUICK ECOSYSTEM LINKS:
       <div class="stat-row">
         <div class="stat-card">
           <div class="stat-k">Access Tier</div>
-          <div class="stat-v" style="font-size:17px;">${plan.tier === "owner" ? "OWNER ∞" : plan.tier === "pro" ? "PRO ∞" : `${plan.daysLeft}d TRIAL`}</div>
+          <div class="stat-v" style="font-size:17px;">${plan.tier === "owner" ? "Owner ∞" : plan.tier === "pro" ? "Pro ∞" : `${plan.daysLeft}d TRIAL`}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-k">AI Modules</div>
-          <div class="stat-v">08 LIVE</div>
+          <div class="stat-k">Studio Tools</div>
+          <div class="stat-v">8 Tools</div>
         </div>
         <div class="stat-card">
           <div class="stat-k">Queue Drafts</div>
-          <div class="stat-v">${String(state.queue.length).padStart(2, "0")}</div>
+          <div class="stat-v">${state.queue.length}</div>
         </div>
         <div class="stat-card">
           <div class="stat-k">Promo Network</div>
-          <div class="stat-v">${String(promos.length).padStart(2, "0")} APPS</div>
+          <div class="stat-v">${promos.length} Apps</div>
         </div>
       </div>
 
       <div class="section-bar">
-        <h2>AI Modules</h2>
+        <h2>Studio Tools</h2>
         <button class="btn btn-ghost btn-sm" data-go="tools">Open Studio →</button>
       </div>
       <div class="grid-4">
@@ -576,7 +577,7 @@ QUICK ECOSYSTEM LINKS:
       </div>
 
       <div class="section-bar">
-        <h2>Network Cross-Promotion</h2>
+        <h2>Your Apps & Cross-Promotion</h2>
         <button class="btn btn-ghost btn-sm" data-go="promote">Manage Apps →</button>
       </div>
       <div class="grid-2">
@@ -618,7 +619,7 @@ QUICK ECOSYSTEM LINKS:
       <div class="chat-wrap">
         <div class="chat-head">
           <div>
-            <div class="mono" style="font-size:14px;font-weight:700;">&gt;_ AI Terminal Chat</div>
+            <div class="mono" style="font-size:14px;font-weight:700;">Chat</div>
             <div class="mono" style="font-size:11px;color:var(--ink-muted);">${eng.text} • Memory saved locally</div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -641,7 +642,7 @@ QUICK ECOSYSTEM LINKS:
         </div>
         <div class="chat-input-bar">
           <textarea id="chatInput" placeholder="Ask anything or run a command (Shift+Enter for new line)..."></textarea>
-          <button class="btn btn-primary" id="chatSendBtn">Run &gt;_</button>
+          <button class="btn btn-primary" id="chatSendBtn">Send</button>
         </div>
       </div>
     `;
@@ -662,7 +663,7 @@ QUICK ECOSYSTEM LINKS:
       }
     });
     document.getElementById("clearChatBtn").addEventListener("click", () => {
-      state.chat = [{ role: "ai", text: ">_ Terminal cleared. Ready for next command.", engine: "SYSTEM", ts: Date.now() }];
+      state.chat = [{ role: "ai", text: "New chat started. What can I help you create?", engine: "SYSTEM", ts: Date.now() }];
       saveState();
       renderChat(root);
     });
@@ -700,7 +701,7 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="page-title"><span class="prefix">&gt;_</span>All AI Tools Studio</h1>
+          <h1 class="page-title"><span class="prefix">&gt;_</span>Studio Tools</h1>
           <p class="page-sub">Select any module, enter your topic or product, and generate ready-to-post output in seconds.</p>
         </div>
         <button class="btn btn-secondary btn-sm" data-go="poster">Open Poster Lab →</button>
@@ -714,7 +715,7 @@ QUICK ECOSYSTEM LINKS:
 
       <div class="grid-2">
         <div class="panel">
-          <div class="mono" style="font-size:12px;color:var(--accent);margin-bottom:6px;">MODULE // ${active.id.toUpperCase()}</div>
+          <div class="mono" style="font-size:12px;color:var(--accent);margin-bottom:6px;">TOOL · ${active.id.toUpperCase()}</div>
           <h2 style="margin:0 0 6px;font-size:18px;">${escapeHtml(active.name)}</h2>
           <p style="margin:0 0 16px;font-size:13px;color:var(--ink-secondary);">${escapeHtml(active.desc)}</p>
 
@@ -740,7 +741,7 @@ QUICK ECOSYSTEM LINKS:
               </select>
             </div>
           </div>
-          <button class="btn btn-primary btn-full" id="runToolBtn">Generate Output &gt;_</button>
+          <button class="btn btn-primary btn-full" id="runToolBtn">Generate</button>
         </div>
 
         <div class="panel">
@@ -811,7 +812,7 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="page-title"><span class="prefix">&gt;_</span>Poster &amp; Thumbnail Lab</h1>
+          <h1 class="page-title"><span class="prefix">&gt;_</span>Poster Studio</h1>
           <p class="page-sub">100% browser-rendered crisp PNG exporter — zero watermark, ₹0 API cost.</p>
         </div>
         <button class="btn btn-primary" id="downloadPosterBtn">Download PNG ↓</button>
@@ -827,7 +828,7 @@ QUICK ECOSYSTEM LINKS:
             </select>
           </div>
           <div class="field">
-            <label>Cyber Theme</label>
+            <label>Canvas Theme</label>
             <div class="swatch-row">
               ${POSTER_THEMES.map(th => `
                 <button class="swatch ${p.theme === th.id ? "active" : ""}" data-theme-id="${th.id}" title="${th.name}" style="background:linear-gradient(135deg, ${th.bg} 50%, ${th.accent} 50%);"></button>
@@ -900,23 +901,23 @@ QUICK ECOSYSTEM LINKS:
     ctx.fillRect(0, 0, W, H);
 
     // Subtle scanlines on dark themes
-    if (th.id !== "light") {
+    if (th.id !== "light" && th.id !== "alabaster") {
       ctx.fillStyle = "rgba(255,255,255,0.022)";
       for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
     }
 
     // Outer frame card
     const pad = Math.round(Math.min(W, H) * 0.065);
-    roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 34);
+    roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 42);
     ctx.fillStyle = th.card;
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = th.id === "alabaster" ? 2 : 4;
+    ctx.strokeStyle = th.id === "alabaster" ? "rgba(20,20,19,0.08)" : th.accent;
     ctx.stroke();
 
     // Terminal dots top left
     const dx = pad + 44, dy = pad + 48;
-    ["#ff5f56", "#ffbd2e", th.accent].forEach((col, i) => {
+    if (th.id !== "alabaster") ["#ff5f56", "#ffbd2e", th.accent].forEach((col, i) => {
       ctx.beginPath();
       ctx.arc(dx + i * 26, dy, 7, 0, Math.PI * 2);
       ctx.fillStyle = col;
@@ -927,7 +928,7 @@ QUICK ECOSYSTEM LINKS:
     const cx = W / 2;
 
     // Kicker pill
-    ctx.font = `700 ${isWide ? 24 : 28}px "JetBrains Mono", monospace`;
+    ctx.font = `600 ${isWide ? 22 : 24}px "Inter", sans-serif`;
     const kTxt = (p.kicker || "").toUpperCase();
     const kw = ctx.measureText(kTxt).width + 54;
     const ky = isWide ? pad + 110 : H * 0.24;
@@ -946,10 +947,10 @@ QUICK ECOSYSTEM LINKS:
     const lines = (p.headline || "DARKPLUS AI").split("\n").slice(0, 4);
     const maxW = W - pad * 2 - 110;
     let hSize = isWide ? 74 : (H > W ? 86 : 78);
-    ctx.font = `700 ${hSize}px "JetBrains Mono", monospace`;
+    ctx.font = `700 ${hSize}px "Inter", sans-serif`;
     while (hSize > 38 && lines.some(l => ctx.measureText(l).width > maxW)) {
       hSize -= 4;
-      ctx.font = `700 ${hSize}px "JetBrains Mono", monospace`;
+      ctx.font = `700 ${hSize}px "Inter", sans-serif`;
     }
     const lh = hSize * 1.18;
     let hy = H * 0.5 - ((lines.length - 1) * lh) / 2 - (isWide ? 10 : 18);
@@ -976,7 +977,7 @@ QUICK ECOSYSTEM LINKS:
 
     // Bottom handle
     let bSize = isWide ? 22 : 26;
-    ctx.font = `700 ${bSize}px "JetBrains Mono", monospace`;
+    ctx.font = `600 ${bSize}px "Inter", sans-serif`;
     ctx.fillStyle = th.accent;
     ctx.fillText(p.brand || "", cx, H - pad - 56);
   }
@@ -1000,7 +1001,7 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="page-title"><span class="prefix">&gt;_</span>Promote My Apps &amp; Links</h1>
+          <h1 class="page-title"><span class="prefix">&gt;_</span>My Apps & Links</h1>
           <p class="page-sub">Built-in cross-promotion engine for your live websites, apps, YouTube channel &amp; affiliate links.</p>
         </div>
       </div>
@@ -1025,7 +1026,7 @@ QUICK ECOSYSTEM LINKS:
       </div>
 
       <div class="panel">
-        <h2 style="margin:0 0 12px;font-size:16px;" class="mono">// Add Custom App or Affiliate Link</h2>
+        <h2 style="margin:0 0 12px;font-size:16px;" class="mono">Add Custom App or Affiliate Link</h2>
         <div class="form-row">
           <div class="field"><label for="npName">Project / Affiliate Name</label><input class="input" id="npName" placeholder="e.g., Canva Pro Affiliate" /></div>
           <div class="field"><label for="npCat">Category</label><input class="input" id="npCat" placeholder="e.g., Affiliate / App / Store" /></div>
@@ -1139,7 +1140,7 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="page-title"><span class="prefix">&gt;_</span>Plans &amp; Advance Billing</h1>
+          <h1 class="page-title"><span class="prefix">&gt;_</span>Plans & Billing</h1>
           <p class="page-sub">7-day limited free trial first — full payment in advance before unlocking Pro. Strict No-Refund policy after activation.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1156,10 +1157,10 @@ QUICK ECOSYSTEM LINKS:
 
       <div class="pricing-grid">
         <div class="price-card">
-          <div class="mono" style="font-size:12px;color:var(--warn);">TIER 01 // TRIAL</div>
+          <div class="mono" style="font-size:12px;color:var(--warn);">7-Day Free Trial</div>
           <div class="price-amt">${p.symbol}0 <span>/ 7 days</span></div>
           <ul class="price-list">
-            <li>✓ Access all 8 AI Modules</li>
+            <li>✓ Access all 8 Studio Tools</li>
             <li>✓ ${CFG.trialDailyLimit} AI runs / day limit</li>
             <li>✓ Poster Lab PNG export</li>
             <li>✓ Schedule Queue (local)</li>
@@ -1169,10 +1170,10 @@ QUICK ECOSYSTEM LINKS:
         </div>
 
         <div class="price-card featured">
-          <div class="mono" style="font-size:12px;color:var(--accent);">TIER 02 // PRO ${isAnnual ? `(${p.annualSave})` : ""}</div>
+          <div class="mono" style="font-size:12px;color:var(--accent);">Pro ${isAnnual ? `(${p.annualSave})` : ""}</div>
           <div class="price-amt">${p.symbol}${amt} <span>${period}</span></div>
           <ul class="price-list">
-            <li>✓ All 8 AI Modules unlocked</li>
+            <li>✓ All 8 Studio Tools unlocked</li>
             <li>✓ Unlimited app-side runs</li>
             <li>✓ Custom Promo Hub links</li>
             <li>✓ Gemini / Groq live key slot</li>
@@ -1182,7 +1183,7 @@ QUICK ECOSYSTEM LINKS:
         </div>
 
         <div class="price-card">
-          <div class="mono" style="font-size:12px;color:var(--cyan);">TIER 03 // OWNER</div>
+          <div class="mono" style="font-size:12px;color:var(--cyan);">Owner</div>
           <div class="price-amt">${p.symbol}0 <span>/ forever</span></div>
           <ul class="price-list">
             <li>✓ Verified owner email only</li>
@@ -1225,14 +1226,14 @@ QUICK ECOSYSTEM LINKS:
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="page-title"><span class="prefix">&gt;_</span>API Keys &amp; System Config</h1>
+          <h1 class="page-title"><span class="prefix">&gt;_</span>Settings & API Keys</h1>
           <p class="page-sub">Plug in a free Gemini or Groq API key (stored ONLY inside your browser — never sent to our servers) for live LLM generation.</p>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="panel">
-          <h2 class="mono" style="margin:0 0 12px;font-size:15px;">// Live AI Engine</h2>
+          <h2 class="mono" style="margin:0 0 12px;font-size:15px;">AI Engine</h2>
           <div class="field">
             <label for="setProvider">Active Engine</label>
             <select class="select" id="setProvider">
@@ -1256,7 +1257,7 @@ QUICK ECOSYSTEM LINKS:
         </div>
 
         <div class="panel">
-          <h2 class="mono" style="margin:0 0 12px;font-size:15px;">// Backend &amp; Account Status</h2>
+          <h2 class="mono" style="margin:0 0 12px;font-size:15px;">Account &amp; Sync</h2>
           <div class="info-box" style="margin-bottom:12px;">
             <strong>Auth / Database:</strong> ${sbConnected ? "Supabase Cloud RLS Connected" : "Local Preview Mode (add public Supabase URL + anon key in <code>config.js</code> for live multi-user trial locking)"}
           </div>
@@ -1304,7 +1305,7 @@ QUICK ECOSYSTEM LINKS:
       <div class="modal-backdrop" id="authBackdrop">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>&gt;_ ${state.user.signedIn ? "Account Session" : "Sign In / Start 7-Day Trial"}</h2>
+            <h2>${state.user.signedIn ? "Account Session" : "Sign In / Start 7-Day Trial"}</h2>
             <button class="icon-btn" id="closeModalBtn">✕</button>
           </div>
           ${!sbConnected ? `<div class="notice-box" style="margin-bottom:14px;"><strong>Local Preview Mode:</strong> Connect your free Supabase project inside <code>config.js</code> + run <code>supabase/schema.sql</code> to enforce server-side Owner login &amp; 7-day trial locks for public users.</div>` : ""}
@@ -1403,7 +1404,7 @@ QUICK ECOSYSTEM LINKS:
       <div class="modal-backdrop" id="pwBackdrop">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>&gt;_ Upgrade Required</h2>
+            <h2>Upgrade Required</h2>
             <button class="icon-btn" id="closePwBtn">✕</button>
           </div>
           <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;">${escapeHtml(msg)}</p>
@@ -1427,7 +1428,7 @@ QUICK ECOSYSTEM LINKS:
       <div class="modal-backdrop" id="coBackdrop">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>&gt;_ Advance Checkout (${symbol}${amt}${period})</h2>
+            <h2>Advance Checkout (${symbol}${amt}${period})</h2>
             <button class="icon-btn" id="closeCoBtn">✕</button>
           </div>
           <div class="notice-box" style="margin-bottom:12px;">
@@ -1520,7 +1521,7 @@ QUICK ECOSYSTEM LINKS:
     root.querySelectorAll("[data-promo-poster]").forEach(el => el.addEventListener("click", () => {
       const p = getAllPromos().find(x => x.id === el.dataset.promoPoster);
       if (!p) return;
-      state.poster.kicker = `>_ ${p.category.toUpperCase()}`;
+      state.poster.kicker = `${p.category}`;
       state.poster.headline = p.name.toUpperCase();
       state.poster.subtitle = p.tagline.slice(0, 52);
       state.poster.brand = p.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
