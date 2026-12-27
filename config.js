@@ -80,13 +80,13 @@ window.HARKFLOW_CONFIG = {
       keywords: "indian matrimony app, serious matchmaking, verified profiles"
     },
     {
-      id: "quickbolt",
-      name: "QuickBolt AI (YouTube)",
-      category: "Faceless Shorts Channel",
-      tagline: "Daily Hinglish Shorts covering free AI tools, smart apps & digital productivity tips.",
-      url: "https://www.youtube.com/results?search_query=QuickBolt+AI+free+tools",
-      cta: "Watch Channel",
-      keywords: "free AI tools shorts, hinglish tech tips, mobile apps"
+      id: "vyro",
+      name: "VYRO",
+      category: "Video & Shorts App",
+      tagline: "Global Android video & vertical Shorts platform with Creator Studio, Media3 HD streaming & live Play Billing.",
+      url: "https://creovoai-puneet.github.io/vyro-live/",
+      cta: "Open VYRO",
+      keywords: "video app, shorts streaming, creator studio, Android video"
     }
   ]
 };

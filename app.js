@@ -75,7 +75,7 @@
       chat: [
         {
           role: "ai",
-          text: "Welcome to DarkPlus AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, QuickBolt AI).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
+          text: "Welcome to DarkPlus AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, VYRO).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
           engine: "SYSTEM",
           ts: Date.now()
         }
@@ -88,7 +88,7 @@
           platform: "YouTube Shorts",
           date: todayStr(),
           status: "ready",
-          text: "Hook: Yeh 3 free websites mobile pe save kar lo!\n1. Canva.com\n2. LinkPitch (creovoai-puneet.github.io/linkpitch)\n3. WORLDNEXA (worldnexa.onrender.com)\nCTA: Links pinned comment mein hain. Subscribe @QuickBoltAI!"
+          text: "Hook: Yeh 3 free websites mobile pe save kar lo!\n1. Canva.com\n2. LinkPitch (creovoai-puneet.github.io/linkpitch)\n3. WORLDNEXA (worldnexa.onrender.com)\nCTA: Links pinned comment mein hain. Explore all apps: creovoai-puneet.github.io"
         },
         {
           id: "q_seed_2",
@@ -105,7 +105,7 @@
         kicker: "DARKPLUS AI",
         headline: "Create faster.\nThink clearer.",
         subtitle: "Scripts, Captions, Posters, SEO & App Promo",
-        brand: "DARKPLUS AI  •  @QUICKBOLTAI"
+        brand: "DARKPLUS AI  •  PUNEET"
       }
     };
   }
