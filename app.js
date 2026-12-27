@@ -173,14 +173,27 @@
     if (state.view === "settings") renderSettings(document.getElementById("viewRoot"));
   }
 
-  async function fetchBackendStatus() {
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } catch (err) {
+      if (err?.name === "AbortError") throw new Error(`Request timed out (${Math.round(timeoutMs / 1000)}s)`);
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchBackendStatus(skipRerender = false) {
     const base = getBackendBase();
     if (!base) {
       backendCaps = { checked: true, ok: false, aiLiveReady: false, geminiReady: false, groqReady: false, liveSubsReady: false };
       return backendCaps;
     }
     try {
-      const res = await fetch(`${base}/api/health`);
+      const res = await fetchWithTimeout(`${base}/api/health`, {}, 8000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const c = data.capabilities || {};
@@ -196,7 +209,7 @@
       backendCaps = { checked: true, ok: false, aiLiveReady: false, geminiReady: false, groqReady: false, liveSubsReady: false };
     }
     updateChrome();
-    if (state.view === "settings") renderSettings(document.getElementById("viewRoot"));
+    if (!skipRerender && state.view === "settings") renderSettings(document.getElementById("viewRoot"));
     return backendCaps;
   }
 
@@ -430,24 +443,29 @@
   async function callGeminiDirect(apiKey, systemPrompt, userPrompt) {
     let lastErr = null;
     for (const model of GEMINI_FREE_MODELS) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
+      try {
+        const res = await fetchWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUSER TASK:\n${userPrompt}` }] }]
+            })
           },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUSER TASK:\n${userPrompt}` }] }]
-          })
-        }
-      );
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (res.ok && text) return { text: text.trim(), engine: `GEMINI (${model})` };
-      lastErr = new Error(data?.error?.message || `Gemini ${model} HTTP ${res.status}`);
-      if (res.status === 401 || res.status === 403) break;
+          9000
+        );
+        const data = await res.json().catch(() => ({}));
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (res.ok && text) return { text: text.trim(), engine: `GEMINI (${model})` };
+        lastErr = new Error(data?.error?.message || `Gemini ${model} HTTP ${res.status}`);
+        if (res.status === 400 || res.status === 401 || res.status === 403) break;
+      } catch (err) {
+        lastErr = err;
+      }
     }
     throw lastErr || new Error("Gemini API error");
   }
@@ -455,25 +473,33 @@
   async function callGroqDirect(apiKey, systemPrompt, userPrompt) {
     let lastErr = null;
     for (const model of GROQ_FREE_MODELS) {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt }
-          ]
-        })
-      });
-      const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content;
-      if (res.ok && text) return { text: text.trim(), engine: `GROQ (${model})` };
-      lastErr = new Error(data?.error?.message || `Groq ${model} HTTP ${res.status}`);
-      if (res.status === 401 || res.status === 403) break;
+      try {
+        const res = await fetchWithTimeout(
+          "https://api.groq.com/openai/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt }
+              ]
+            })
+          },
+          9000
+        );
+        const data = await res.json().catch(() => ({}));
+        const text = data?.choices?.[0]?.message?.content;
+        if (res.ok && text) return { text: text.trim(), engine: `GROQ (${model})` };
+        lastErr = new Error(data?.error?.message || `Groq ${model} HTTP ${res.status}`);
+        if (res.status === 400 || res.status === 401 || res.status === 403) break;
+      } catch (err) {
+        lastErr = err;
+      }
     }
     throw lastErr || new Error("Groq API error");
   }
@@ -1508,10 +1534,10 @@ QUICK ECOSYSTEM LINKS:
             <strong>1. Supabase Owner / 7-Day Lock:</strong> ${escapeHtml(sbStatusText)}
           </div>
           <div class="info-box" style="margin-bottom:10px;">
-            <strong>2. Live AI Engine:</strong> ${escapeHtml(aiStatusText)}
+            <strong>2. Live AI Engine:</strong> <span id="liveAiCardStatus">${escapeHtml(aiStatusText)}</span>
           </div>
           <div class="info-box" style="margin-bottom:12px;">
-            <strong>3. Auto-Renew Subscriptions:</strong> ${subsReady ? "✓ LIVE RAZORPAY SUBSCRIPTIONS ACTIVE" : "Direct Live Advance (UPI + razorpay.me/@puneet6573)"}
+            <strong>3. Auto-Renew Subscriptions:</strong> <span id="liveSubsCardStatus">${subsReady ? "✓ LIVE RAZORPAY SUBSCRIPTIONS ACTIVE" : "Direct Live Advance (UPI + razorpay.me/@puneet6573)"}</span>
           </div>
           <div class="field">
             <label>Current Session</label>
@@ -1545,7 +1571,6 @@ QUICK ECOSYSTEM LINKS:
       const gKey = document.getElementById("setGemini").value.trim();
       const qKey = document.getElementById("setGroq").value.trim();
       let prov = document.getElementById("setProvider").value;
-      // Auto-select provider if user pasted a key while leaving dropdown on Auto
       if (prov === "template" && gKey) prov = "gemini";
       else if (prov === "template" && qKey) prov = "groq";
 
@@ -1553,31 +1578,54 @@ QUICK ECOSYSTEM LINKS:
       state.ai.geminiKey = gKey;
       state.ai.groqKey = qKey;
       state.ai.backendUrl = document.getElementById("setBackendUrl").value.trim().replace(/\/$/, "");
+      document.getElementById("setProvider").value = prov;
       saveState();
       updateChrome();
 
       const btn = document.getElementById("saveAiBtn");
       const statusEl = document.getElementById("aiKeyTestStatus");
+      const aiCardEl = document.getElementById("liveAiCardStatus");
+      const subsCardEl = document.getElementById("liveSubsCardStatus");
       btn.disabled = true;
       btn.textContent = "Checking...";
+      statusEl.style.color = "var(--ink-muted)";
+      statusEl.textContent = "Testing connection...";
       try {
-        await fetchBackendStatus();
+        await fetchBackendStatus(true);
+        if (subsCardEl) {
+          subsCardEl.textContent = isLiveSubsReady()
+            ? "✓ LIVE RAZORPAY SUBSCRIPTIONS ACTIVE"
+            : "Direct Live Advance (UPI + razorpay.me/@puneet6573)";
+        }
         if (prov === "gemini" && gKey) {
+          if (aiCardEl) aiCardEl.textContent = "Testing Gemini key...";
           const ping = await callGeminiDirect(gKey, "Reply with OK only.", "OK");
           statusEl.style.color = "var(--ok)";
           statusEl.textContent = `✓ Live: ${ping.engine}`;
+          if (aiCardEl) aiCardEl.textContent = `✓ BYOK ${ping.engine} (local)`;
           showToast("Gemini key verified live!");
         } else if (prov === "groq" && qKey) {
+          if (aiCardEl) aiCardEl.textContent = "Testing Groq key...";
           const ping = await callGroqDirect(qKey, "Reply with OK only.", "OK");
           statusEl.style.color = "var(--ok)";
           statusEl.textContent = `✓ Live: ${ping.engine}`;
+          if (aiCardEl) aiCardEl.textContent = `✓ BYOK ${ping.engine} (local)`;
           showToast("Groq key verified live!");
+        } else if (backendCaps.ok && backendCaps.aiLiveReady) {
+          statusEl.style.color = "var(--ok)";
+          statusEl.textContent = "✓ Backend AI proxy live!";
+          if (aiCardEl) aiCardEl.textContent = "✓ Server Proxy Live";
+          showToast("Backend AI proxy verified!");
         } else {
+          statusEl.style.color = "var(--ink-muted)";
+          statusEl.textContent = "Saved (Template Mode — enter a key or Backend URL).";
+          if (aiCardEl) aiCardEl.textContent = "Template Mode (add free BYOK key or Backend URL)";
           showToast("Engine & backend status updated!");
         }
       } catch (err) {
         statusEl.style.color = "var(--danger)";
         statusEl.textContent = `Key error: ${err.message}`;
+        if (aiCardEl) aiCardEl.textContent = `Error: ${err.message}`;
         showToast("Key test failed — check error text");
       } finally {
         btn.disabled = false;
