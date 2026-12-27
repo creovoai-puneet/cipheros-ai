@@ -424,24 +424,65 @@
     return true;
   }
 
+  const GEMINI_FREE_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+  const GROQ_FREE_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+
+  async function callGeminiDirect(apiKey, systemPrompt, userPrompt) {
+    let lastErr = null;
+    for (const model of GEMINI_FREE_MODELS) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUSER TASK:\n${userPrompt}` }] }]
+          })
+        }
+      );
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (res.ok && text) return { text: text.trim(), engine: `GEMINI (${model})` };
+      lastErr = new Error(data?.error?.message || `Gemini ${model} HTTP ${res.status}`);
+      if (res.status === 401 || res.status === 403) break;
+    }
+    throw lastErr || new Error("Gemini API error");
+  }
+
+  async function callGroqDirect(apiKey, systemPrompt, userPrompt) {
+    let lastErr = null;
+    for (const model of GROQ_FREE_MODELS) {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ]
+        })
+      });
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (res.ok && text) return { text: text.trim(), engine: `GROQ (${model})` };
+      lastErr = new Error(data?.error?.message || `Groq ${model} HTTP ${res.status}`);
+      if (res.status === 401 || res.status === 403) break;
+    }
+    throw lastErr || new Error("Groq API error");
+  }
+
   async function callAI(systemPrompt, userPrompt, toolId = "chat") {
     // 1. Live Gemini Free Tier (user's own key in browser localStorage)
     if (state.ai.provider === "gemini" && state.ai.geminiKey.trim()) {
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.ai.geminiKey.trim())}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUSER TASK:\n${userPrompt}` }] }]
-            })
-          }
-        );
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return { text: text.trim(), engine: "GEMINI LIVE" };
-        throw new Error(data?.error?.message || "Gemini API error");
+        return await callGeminiDirect(state.ai.geminiKey.trim(), systemPrompt, userPrompt);
       } catch (err) {
         showToast("Gemini failed — using fallback template");
         return { text: buildTemplate(toolId, userPrompt) + `\n\n[Fallback note: ${err.message}]`, engine: "TEMPLATE" };
@@ -451,24 +492,7 @@
     // 2. Live Groq Free Tier (user's own key in browser localStorage)
     if (state.ai.provider === "groq" && state.ai.groqKey.trim()) {
       try {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${state.ai.groqKey.trim()}`
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt }
-            ]
-          })
-        });
-        const data = await res.json();
-        const text = data?.choices?.[0]?.message?.content;
-        if (text) return { text: text.trim(), engine: "GROQ LIVE" };
-        throw new Error(data?.error?.message || "Groq API error");
+        return await callGroqDirect(state.ai.groqKey.trim(), systemPrompt, userPrompt);
       } catch (err) {
         showToast("Groq failed — using fallback template");
         return { text: buildTemplate(toolId, userPrompt) + `\n\n[Fallback note: ${err.message}]`, engine: "TEMPLATE" };
@@ -1453,13 +1477,13 @@ QUICK ECOSYSTEM LINKS:
             <label for="setProvider">Active Engine</label>
             <select class="select" id="setProvider">
               <option value="template" ${state.ai.provider === "template" ? "selected" : ""}>Auto (Server Proxy if set, else Template)</option>
-              <option value="gemini" ${state.ai.provider === "gemini" ? "selected" : ""}>Google Gemini Free Tier (BYOK)</option>
-              <option value="groq" ${state.ai.provider === "groq" ? "selected" : ""}>Groq Free Tier Llama 3.3 (BYOK)</option>
+              <option value="gemini" ${state.ai.provider === "gemini" ? "selected" : ""}>Google Gemini Free Tier (BYOK — 3.8 Flash)</option>
+              <option value="groq" ${state.ai.provider === "groq" ? "selected" : ""}>Groq Free Tier (BYOK — gpt-oss-120b)</option>
             </select>
           </div>
           <div class="field">
             <label for="setGemini">Gemini API Key (optional, local only)</label>
-            <input class="input mono" type="password" id="setGemini" value="${escapeHtml(state.ai.geminiKey)}" placeholder="AIza..." />
+            <input class="input mono" type="password" id="setGemini" value="${escapeHtml(state.ai.geminiKey)}" placeholder="AIza... or AI Studio auth key" />
           </div>
           <div class="field">
             <label for="setGroq">Groq API Key (optional, local only)</label>
@@ -1469,7 +1493,10 @@ QUICK ECOSYSTEM LINKS:
             <label for="setBackendUrl">DarkPlus AI Backend URL (optional Render URL)</label>
             <input class="input mono" type="url" id="setBackendUrl" value="${escapeHtml(state.ai.backendUrl)}" placeholder="https://darkplus-ai-backend.onrender.com" />
           </div>
-          <button class="btn btn-primary" id="saveAiBtn">Save &amp; Check Live Status</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" id="saveAiBtn">Save &amp; Test Live</button>
+            <span id="aiKeyTestStatus" style="font-size:12px;color:var(--ink-muted);"></span>
+          </div>
           <p style="font-size:11.5px;color:var(--ink-muted);margin-top:10px;">
             Free keys (no card required): <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> &bull; <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.
           </p>
@@ -1515,14 +1542,47 @@ QUICK ECOSYSTEM LINKS:
     `;
 
     document.getElementById("saveAiBtn").addEventListener("click", async () => {
-      state.ai.provider = document.getElementById("setProvider").value;
-      state.ai.geminiKey = document.getElementById("setGemini").value.trim();
-      state.ai.groqKey = document.getElementById("setGroq").value.trim();
+      const gKey = document.getElementById("setGemini").value.trim();
+      const qKey = document.getElementById("setGroq").value.trim();
+      let prov = document.getElementById("setProvider").value;
+      // Auto-select provider if user pasted a key while leaving dropdown on Auto
+      if (prov === "template" && gKey) prov = "gemini";
+      else if (prov === "template" && qKey) prov = "groq";
+
+      state.ai.provider = prov;
+      state.ai.geminiKey = gKey;
+      state.ai.groqKey = qKey;
       state.ai.backendUrl = document.getElementById("setBackendUrl").value.trim().replace(/\/$/, "");
       saveState();
       updateChrome();
-      await fetchBackendStatus();
-      showToast("Engine & backend status updated!");
+
+      const btn = document.getElementById("saveAiBtn");
+      const statusEl = document.getElementById("aiKeyTestStatus");
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+      try {
+        await fetchBackendStatus();
+        if (prov === "gemini" && gKey) {
+          const ping = await callGeminiDirect(gKey, "Reply with OK only.", "OK");
+          statusEl.style.color = "var(--ok)";
+          statusEl.textContent = `✓ Live: ${ping.engine}`;
+          showToast("Gemini key verified live!");
+        } else if (prov === "groq" && qKey) {
+          const ping = await callGroqDirect(qKey, "Reply with OK only.", "OK");
+          statusEl.style.color = "var(--ok)";
+          statusEl.textContent = `✓ Live: ${ping.engine}`;
+          showToast("Groq key verified live!");
+        } else {
+          showToast("Engine & backend status updated!");
+        }
+      } catch (err) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = `Key error: ${err.message}`;
+        showToast("Key test failed — check error text");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save & Test Live";
+      }
     });
     document.getElementById("settingsAuthBtn").addEventListener("click", openAuthModal);
     document.getElementById("resetLocalBtn").addEventListener("click", () => {

@@ -114,6 +114,9 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button class="icon-btn" id="topSettingsBtn" data-nav-go="settings" title="API Keys & Settings" aria-label="Open API Keys and Settings">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          </button>
           <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
           </button>
@@ -127,6 +130,7 @@
       <footer class="site-footer">
         <div>&copy; <span id="footerYear">2026</span> DarkPlus AI &bull; Built by Puneet &bull; Advance Payment / No Refund Policy</div>
         <div class="footer-links">
+          <a href="#" data-nav-go="settings" onclick="return false;">API Keys &amp; Settings</a>
           <a href="https://creovoai-puneet.github.io/linkpitch/" target="_blank" rel="noopener">LinkPitch</a>
           <a href="https://worldnexa.onrender.com" target="_blank" rel="noopener">WORLDNEXA</a>
           <a href="https://creovoai-puneet.github.io/bandhan-matrimony/" target="_blank" rel="noopener">Bandhan</a>
@@ -165,7 +169,7 @@
   <div id="modalRoot"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./config.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./config.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

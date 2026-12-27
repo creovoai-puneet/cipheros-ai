@@ -181,42 +181,58 @@ async function enforceSupabaseQuota(authHeader) {
   return { checked: true, allowed: true, quota: data };
 }
 
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+
 async function generateWithGemini(systemPrompt, userPrompt) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUSER TASK:\n${userPrompt}` }] }]
-      })
-    }
-  );
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!res.ok || !text) throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
-  return { text: text.trim(), engine: "GEMINI SERVER LIVE" };
+  let lastErr = null;
+  for (const model of GEMINI_MODELS) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUSER TASK:\n${userPrompt}` }] }]
+        })
+      }
+    );
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (res.ok && text) return { text: text.trim(), engine: `GEMINI (${model})` };
+    lastErr = new Error(data?.error?.message || `Gemini ${model} HTTP ${res.status}`);
+    if (res.status === 401 || res.status === 403) break; // bad key — don't loop
+  }
+  throw lastErr || new Error("Gemini API error");
 }
 
 async function generateWithGroq(systemPrompt, userPrompt) {
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${GROQ_API_KEY}`
-    },
-    body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt }
-      ]
-    })
-  });
-  const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  if (!res.ok || !text) throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
-  return { text: text.trim(), engine: "GROQ SERVER LIVE" };
+  let lastErr = null;
+  for (const model of GROQ_MODELS) {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${GROQ_API_KEY}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ]
+      })
+    });
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content;
+    if (res.ok && text) return { text: text.trim(), engine: `GROQ (${model})` };
+    lastErr = new Error(data?.error?.message || `Groq ${model} HTTP ${res.status}`);
+    if (res.status === 401 || res.status === 403) break;
+  }
+  throw lastErr || new Error("Groq API error");
 }
 
 const server = http.createServer(async (req, res) => {
