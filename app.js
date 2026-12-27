@@ -68,14 +68,15 @@
       usageDate: todayStr(),
       dailyUsed: 0,
       ai: {
-        provider: "template", // "template" | "gemini" | "groq"
+        provider: "template", // "template" | "gemini" | "groq" | "backend"
         geminiKey: "",
-        groqKey: ""
+        groqKey: "",
+        backendUrl: ""
       },
       chat: [
         {
           role: "ai",
-          text: "Welcome to DarkPlus AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, VYRO).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini or Groq API key in API Keys & Config for live LLM replies.",
+          text: "Welcome to DarkPlus AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, VYRO).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini/Groq API key or connect the DarkPlus AI Backend in Settings for live LLM replies.",
           engine: "SYSTEM",
           ts: Date.now()
         }
@@ -110,9 +111,129 @@
     };
   }
 
+  const SB_SESSION_KEY = "darkplus_sb_session_v1";
   let state = loadState();
+  if (typeof state.ai.backendUrl !== "string") state.ai.backendUrl = "";
+  let sbSession = (() => {
+    try { return JSON.parse(localStorage.getItem(SB_SESSION_KEY) || "null"); } catch (_) { return null; }
+  })();
+  let sbSchemaState = "checking"; // "checking" | "ready" | "needs_sql" | "unconfigured"
+  let backendCaps = { checked: false, ok: false, aiLiveReady: false, geminiReady: false, groqReady: false, liveSubsReady: false };
   let lastToolOutput = "";
   let toastTimer = null;
+
+  function saveSbSession(sess) {
+    sbSession = sess;
+    try {
+      if (sess) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(sess));
+      else localStorage.removeItem(SB_SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function sbConfigured() {
+    return Boolean(CFG.supabase && CFG.supabase.url && CFG.supabase.anonKey);
+  }
+
+  function sbProfileTable() {
+    return (CFG.supabase && CFG.supabase.profileTable) || "darkplus_profiles";
+  }
+
+  function sbQuotaRpc() {
+    return (CFG.supabase && CFG.supabase.quotaRpc) || "darkplus_consume_quota";
+  }
+
+  function getBackendBase() {
+    const raw = (state.ai && state.ai.backendUrl) || (CFG.backend && CFG.backend.apiBase) || (CFG.payments && CFG.payments.autoRenewApiBase) || "";
+    return raw.trim().replace(/\/$/, "");
+  }
+
+  function isLiveSubsReady() {
+    return Boolean(
+      (CFG.payments && CFG.payments.autoRenewBackendReady && getBackendBase()) ||
+      (backendCaps.ok && backendCaps.liveSubsReady && getBackendBase())
+    );
+  }
+
+  async function checkSupabaseSchema() {
+    if (!sbConfigured()) { sbSchemaState = "unconfigured"; return; }
+    try {
+      const res = await fetch(`${CFG.supabase.url}/rest/v1/${sbProfileTable()}?select=id&limit=1`, {
+        headers: { apikey: CFG.supabase.anonKey }
+      });
+      if (res.status === 404) {
+        sbSchemaState = "needs_sql";
+      } else if (res.ok || res.status === 401 || res.status === 403) {
+        sbSchemaState = "ready";
+      } else {
+        sbSchemaState = "needs_sql";
+      }
+    } catch (_) {
+      sbSchemaState = "unconfigured";
+    }
+    if (state.view === "settings") renderSettings(document.getElementById("viewRoot"));
+  }
+
+  async function fetchBackendStatus() {
+    const base = getBackendBase();
+    if (!base) {
+      backendCaps = { checked: true, ok: false, aiLiveReady: false, geminiReady: false, groqReady: false, liveSubsReady: false };
+      return backendCaps;
+    }
+    try {
+      const res = await fetch(`${base}/api/health`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const c = data.capabilities || {};
+      backendCaps = {
+        checked: true,
+        ok: Boolean(data.ok),
+        aiLiveReady: Boolean(c.aiLiveReady),
+        geminiReady: Boolean(c.geminiReady),
+        groqReady: Boolean(c.groqReady),
+        liveSubsReady: Boolean(c.liveSubsReady)
+      };
+    } catch (_) {
+      backendCaps = { checked: true, ok: false, aiLiveReady: false, geminiReady: false, groqReady: false, liveSubsReady: false };
+    }
+    updateChrome();
+    if (state.view === "settings") renderSettings(document.getElementById("viewRoot"));
+    return backendCaps;
+  }
+
+  async function syncProfileFromSupabase() {
+    if (!sbConfigured() || !sbSession?.access_token) return false;
+    try {
+      const res = await fetch(
+        `${CFG.supabase.url}/rest/v1/${sbProfileTable()}?select=email,role,trial_started_at,trial_ends_at,daily_used,usage_date,subscription_status,plan_cycle&limit=1`,
+        {
+          headers: {
+            apikey: CFG.supabase.anonKey,
+            Authorization: `Bearer ${sbSession.access_token}`
+          }
+        }
+      );
+      if (res.status === 404) { sbSchemaState = "needs_sql"; return false; }
+      if (!res.ok) return false;
+      sbSchemaState = "ready";
+      const rows = await res.json();
+      const p = rows?.[0];
+      if (!p) return false;
+      state.user.email = p.email || state.user.email;
+      state.user.role = p.role || "trial";
+      state.user.name = p.role === "owner" ? "Puneet (Owner)" : (p.email || state.user.email).split("@")[0];
+      state.user.signedIn = true;
+      state.user.trialStartedAt = p.trial_started_at ? Date.parse(p.trial_started_at) : state.user.trialStartedAt;
+      state.user.trialEndsAt = p.trial_ends_at || null;
+      state.user.subscriptionStatus = p.subscription_status || "none";
+      state.dailyUsed = p.usage_date === todayStr() ? Number(p.daily_used || 0) : 0;
+      state.usageDate = todayStr();
+      saveState();
+      updateChrome();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   function saveState() {
     try {
@@ -187,6 +308,7 @@
   function activeEngineLabel() {
     if (state.ai.provider === "gemini" && state.ai.geminiKey.trim()) return { live: true, text: "Gemini Live" };
     if (state.ai.provider === "groq" && state.ai.groqKey.trim()) return { live: true, text: "Groq Live" };
+    if (backendCaps.ok && backendCaps.aiLiveReady && getBackendBase()) return { live: true, text: "Server AI Live" };
     return { live: false, text: "Template Mode" };
   }
 
@@ -252,7 +374,41 @@
     return [...CFG.promoProjects, ...(state.customPromos || [])];
   }
 
-  function consumeQuota() {
+  async function consumeQuota() {
+    // 1. Server-side enforcement via Supabase RPC when signed in & schema ready
+    if (sbConfigured() && sbSession?.access_token && sbSchemaState === "ready") {
+      try {
+        const res = await fetch(`${CFG.supabase.url}/rest/v1/rpc/${sbQuotaRpc()}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: CFG.supabase.anonKey,
+            Authorization: `Bearer ${sbSession.access_token}`
+          },
+          body: "{}"
+        });
+        if (res.ok) {
+          const q = await res.json();
+          if (q.role) state.user.role = q.role;
+          if (typeof q.daily_used === "number") state.dailyUsed = q.daily_used;
+          saveState();
+          updateChrome();
+          if (!q.allowed) {
+            openPaywallModal(
+              q.reason === "trial_expired"
+                ? "Your 7-day free trial has ended (verified server-side). Upgrade with advance payment to continue."
+                : `Daily trial limit reached (${CFG.trialDailyLimit}/${CFG.trialDailyLimit} today, verified server-side). Upgrade to Pro for unlimited runs!`
+            );
+            return false;
+          }
+          return true;
+        }
+      } catch (_) {
+        // Fall through to local check only on transient network error
+      }
+    }
+
+    // 2. Local guard fallback (preview mode / before schema.sql is run)
     const plan = getPlanStatus();
     if (plan.locked) {
       openPaywallModal(plan.tier === "expired"
@@ -319,7 +475,45 @@
       }
     }
 
-    // 3. Honest Built-in Instant Template Engine
+    // 3. DarkPlus AI Backend Server Proxy (Gemini/Groq keys protected on Render + server-side quota)
+    const base = getBackendBase();
+    if (base && backendCaps.ok && backendCaps.aiLiveReady) {
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (sbSession?.access_token) headers.Authorization = `Bearer ${sbSession.access_token}`;
+        const res = await fetch(`${base}/api/ai/generate`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            systemPrompt,
+            prompt: userPrompt,
+            preferredProvider: state.ai.provider === "groq" ? "groq" : "gemini"
+          })
+        });
+        const data = await res.json();
+        if (res.status === 401) {
+          openAuthModal();
+          throw new Error(data.error || "Sign in required for server AI");
+        }
+        if (res.status === 403) {
+          openPaywallModal(data.error || "Trial limit reached.");
+          throw new Error(data.error || "Quota blocked");
+        }
+        if (!res.ok || !data.text) throw new Error(data.error || `Backend HTTP ${res.status}`);
+        if (data.quota) {
+          if (data.quota.role) state.user.role = data.quota.role;
+          if (typeof data.quota.daily_used === "number") state.dailyUsed = data.quota.daily_used;
+          saveState();
+          updateChrome();
+        }
+        return { text: data.text, engine: data.engine || "SERVER AI LIVE" };
+      } catch (err) {
+        showToast("Server AI unavailable — using fallback template");
+        return { text: buildTemplate(toolId, userPrompt) + `\n\n[Fallback note: ${err.message}]`, engine: "TEMPLATE" };
+      }
+    }
+
+    // 4. Honest Built-in Instant Template Engine
     return { text: buildTemplate(toolId, userPrompt), engine: "TEMPLATE" };
   }
 
@@ -678,7 +872,9 @@ QUICK ECOSYSTEM LINKS:
   }
 
   async function sendChatMessage(text) {
-    if (!consumeQuota()) return;
+    const usesByok = (state.ai.provider === "gemini" && state.ai.geminiKey.trim()) || (state.ai.provider === "groq" && state.ai.groqKey.trim());
+    const usesServerAi = !usesByok && Boolean(getBackendBase() && backendCaps.ok && backendCaps.aiLiveReady);
+    if (!usesServerAi && !(await consumeQuota())) return;
     state.chat.push({ role: "user", text, ts: Date.now() });
     saveState();
     if (state.view === "chat") renderChat(document.getElementById("viewRoot"));
@@ -766,7 +962,9 @@ QUICK ECOSYSTEM LINKS:
 
     document.getElementById("runToolBtn").addEventListener("click", async () => {
       const topic = document.getElementById("toolTopic").value.trim() || active.placeholder.replace(/^e\.g\.,\s*/i, "");
-      if (!consumeQuota()) return;
+      const usesByok = (state.ai.provider === "gemini" && state.ai.geminiKey.trim()) || (state.ai.provider === "groq" && state.ai.groqKey.trim());
+      const usesServerAi = !usesByok && Boolean(getBackendBase() && backendCaps.ok && backendCaps.aiLiveReady);
+      if (!usesServerAi && !(await consumeQuota())) return;
       const lang = document.getElementById("toolLang").value;
       const platform = document.getElementById("toolPlatform").value;
       const btn = document.getElementById("runToolBtn");
@@ -1223,12 +1421,28 @@ QUICK ECOSYSTEM LINKS:
   }
 
   function renderSettings(root) {
-    const sbConnected = Boolean(CFG.supabase.url && CFG.supabase.anonKey);
+    const sbConnected = sbConfigured();
+    const sbStatusText = !sbConnected
+      ? "Not configured"
+      : sbSchemaState === "ready"
+        ? "✓ Connected & Server Quota Active"
+        : sbSchemaState === "needs_sql"
+          ? "Connected — Run supabase/schema.sql once in SQL Editor"
+          : "Checking Supabase...";
+    const base = getBackendBase();
+    const aiStatusText = (state.ai.provider === "gemini" && state.ai.geminiKey.trim())
+      ? "✓ BYOK Gemini Live (local)"
+      : (state.ai.provider === "groq" && state.ai.groqKey.trim())
+        ? "✓ BYOK Groq Live (local)"
+        : backendCaps.ok && backendCaps.aiLiveReady
+          ? `✓ Server Proxy Live (${backendCaps.geminiReady ? "Gemini" : ""}${backendCaps.geminiReady && backendCaps.groqReady ? " + " : ""}${backendCaps.groqReady ? "Groq" : ""})`
+          : "Template Mode (add free BYOK key or Backend URL)";
+    const subsReady = isLiveSubsReady();
     root.innerHTML = `
       <div class="page-head">
         <div>
           <h1 class="page-title"><span class="prefix">&gt;_</span>Settings & API Keys</h1>
-          <p class="page-sub">Plug in a free Gemini or Groq API key (stored ONLY inside your browser — never sent to our servers) for live LLM generation.</p>
+          <p class="page-sub">Plug in a free Gemini/Groq API key (stored ONLY inside your browser) or connect your deployed Render backend for server-side AI &amp; auto-renewal.</p>
         </div>
       </div>
 
@@ -1238,7 +1452,7 @@ QUICK ECOSYSTEM LINKS:
           <div class="field">
             <label for="setProvider">Active Engine</label>
             <select class="select" id="setProvider">
-              <option value="template" ${state.ai.provider === "template" ? "selected" : ""}>Instant Template Engine (₹0 • No Key)</option>
+              <option value="template" ${state.ai.provider === "template" ? "selected" : ""}>Auto (Server Proxy if set, else Template)</option>
               <option value="gemini" ${state.ai.provider === "gemini" ? "selected" : ""}>Google Gemini Free Tier (BYOK)</option>
               <option value="groq" ${state.ai.provider === "groq" ? "selected" : ""}>Groq Free Tier Llama 3.3 (BYOK)</option>
             </select>
@@ -1251,16 +1465,26 @@ QUICK ECOSYSTEM LINKS:
             <label for="setGroq">Groq API Key (optional, local only)</label>
             <input class="input mono" type="password" id="setGroq" value="${escapeHtml(state.ai.groqKey)}" placeholder="gsk_..." />
           </div>
-          <button class="btn btn-primary" id="saveAiBtn">Save Engine Config</button>
+          <div class="field">
+            <label for="setBackendUrl">DarkPlus AI Backend URL (optional Render URL)</label>
+            <input class="input mono" type="url" id="setBackendUrl" value="${escapeHtml(state.ai.backendUrl)}" placeholder="https://darkplus-ai-backend.onrender.com" />
+          </div>
+          <button class="btn btn-primary" id="saveAiBtn">Save &amp; Check Live Status</button>
           <p style="font-size:11.5px;color:var(--ink-muted);margin-top:10px;">
             Free keys (no card required): <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> &bull; <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.
           </p>
         </div>
 
         <div class="panel">
-          <h2 class="mono" style="margin:0 0 12px;font-size:15px;">Account &amp; Sync</h2>
+          <h2 class="mono" style="margin:0 0 12px;font-size:15px;">Live Upgrade Status</h2>
+          <div class="info-box" style="margin-bottom:10px;">
+            <strong>1. Supabase Owner / 7-Day Lock:</strong> ${escapeHtml(sbStatusText)}
+          </div>
+          <div class="info-box" style="margin-bottom:10px;">
+            <strong>2. Live AI Engine:</strong> ${escapeHtml(aiStatusText)}
+          </div>
           <div class="info-box" style="margin-bottom:12px;">
-            <strong>Auth / Database:</strong> ${sbConnected ? "Supabase Cloud RLS Connected" : "Local Preview Mode (add public Supabase URL + anon key in <code>config.js</code> for live multi-user trial locking)"}
+            <strong>3. Auto-Renew Subscriptions:</strong> ${subsReady ? "✓ LIVE RAZORPAY SUBSCRIPTIONS ACTIVE" : "Direct Live Advance (UPI + razorpay.me/@puneet6573)"}
           </div>
           <div class="field">
             <label>Current Session</label>
@@ -1269,12 +1493,7 @@ QUICK ECOSYSTEM LINKS:
               <button class="btn btn-secondary btn-sm" id="settingsAuthBtn">${state.user.signedIn ? "Manage" : "Sign In"}</button>
             </div>
           </div>
-          <div class="field">
-            <label>Auto-Renewal Server</label>
-            <div class="copy-row">
-              <span>${CFG.payments.autoRenewBackendReady ? "LIVE SUBSCRIPTIONS" : "MANUAL ADVANCE (razorpay.me + UPI)"}</span>
-            </div>
-          </div>
+          ${base ? `<div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:10px;">Backend: <code>${escapeHtml(base)}</code> (${backendCaps.ok ? "online" : "offline"})</div>` : ""}
           <button class="btn btn-secondary btn-sm" id="resetLocalBtn">Reset Local Demo Data</button>
         </div>
       </div>
@@ -1295,13 +1514,15 @@ QUICK ECOSYSTEM LINKS:
       </div>
     `;
 
-    document.getElementById("saveAiBtn").addEventListener("click", () => {
+    document.getElementById("saveAiBtn").addEventListener("click", async () => {
       state.ai.provider = document.getElementById("setProvider").value;
       state.ai.geminiKey = document.getElementById("setGemini").value.trim();
       state.ai.groqKey = document.getElementById("setGroq").value.trim();
+      state.ai.backendUrl = document.getElementById("setBackendUrl").value.trim().replace(/\/$/, "");
       saveState();
       updateChrome();
-      showToast("AI Engine updated!");
+      await fetchBackendStatus();
+      showToast("Engine & backend status updated!");
     });
     document.getElementById("settingsAuthBtn").addEventListener("click", openAuthModal);
     document.getElementById("resetLocalBtn").addEventListener("click", () => {
@@ -1346,7 +1567,7 @@ QUICK ECOSYSTEM LINKS:
   }
 
   function openAuthModal() {
-    const sbConnected = Boolean(CFG.supabase.url && CFG.supabase.anonKey);
+    const sbConnected = sbConfigured();
     const modal = document.getElementById("modalRoot");
     modal.innerHTML = `
       <div class="modal-backdrop" id="authBackdrop">
@@ -1355,7 +1576,11 @@ QUICK ECOSYSTEM LINKS:
             <h2>${state.user.signedIn ? "Account Session" : "Sign In / Start 7-Day Trial"}</h2>
             <button class="icon-btn" id="closeModalBtn">✕</button>
           </div>
-          ${!sbConnected ? `<div class="notice-box" style="margin-bottom:14px;"><strong>Local Preview Mode:</strong> Connect your free Supabase project inside <code>config.js</code> + run <code>supabase/schema.sql</code> to enforce server-side Owner login &amp; 7-day trial locks for public users.</div>` : ""}
+          ${!sbConnected
+            ? `<div class="notice-box" style="margin-bottom:14px;"><strong>Local Preview Mode:</strong> Connect your free Supabase project inside <code>config.js</code> + run <code>supabase/schema.sql</code> to enforce server-side Owner login &amp; 7-day trial locks for public users.</div>`
+            : sbSchemaState === "needs_sql"
+              ? `<div class="notice-box" style="margin-bottom:14px;"><strong>Supabase Connected — 1 Step Left:</strong> Paste &amp; run <code>supabase/schema.sql</code> in Supabase SQL Editor to activate server-side Owner &amp; 7-day trial locks.</div>`
+              : `<div class="info-box" style="margin-bottom:14px;"><strong>Server-Side Auth Active:</strong> Sign in with Supabase email &amp; password. Owner emails get unlimited access automatically.</div>`}
           <div class="field">
             <label for="authEmail">Email Address</label>
             <input class="input" id="authEmail" type="email" value="${escapeHtml(state.user.email)}" placeholder="you@gmail.com" />
@@ -1382,6 +1607,7 @@ QUICK ECOSYSTEM LINKS:
       if (!email || !email.includes("@")) return showToast("Enter a valid email");
 
       if (sbConnected) {
+        if (!pass || pass.length < 6) return showToast("Enter your password (6+ chars)");
         try {
           const res = await fetch(`${CFG.supabase.url}/auth/v1/token?grant_type=password`, {
             method: "POST",
@@ -1390,14 +1616,13 @@ QUICK ECOSYSTEM LINKS:
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error_description || data.msg || "Login failed");
-          applySignedInUser(email, data.access_token);
+          await applySignedInUser(email, data.access_token ? data : null);
           close();
         } catch (err) {
           showToast(err.message);
         }
       } else {
-        // Preview session only — real security enforced in supabase/schema.sql
-        applySignedInUser(email, null);
+        await applySignedInUser(email, null);
         close();
       }
     });
@@ -1406,6 +1631,9 @@ QUICK ECOSYSTEM LINKS:
     if (su) su.addEventListener("click", async () => {
       const email = document.getElementById("authEmail").value.trim().toLowerCase();
       const pass = document.getElementById("authPass").value;
+      if (!email || !email.includes("@") || pass.length < 6) {
+        return showToast("Enter valid email & 6+ char password");
+      }
       try {
         const res = await fetch(`${CFG.supabase.url}/auth/v1/signup`, {
           method: "POST",
@@ -1413,14 +1641,26 @@ QUICK ECOSYSTEM LINKS:
           body: JSON.stringify({ email, password: pass })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.msg || "Signup failed");
-        showToast("Account created! Check email to verify.");
+        if (!res.ok) throw new Error(data.msg || data.error_description || "Signup failed");
+        if (data.access_token) {
+          await applySignedInUser(email, data);
+          showToast("Account created & signed in!");
+        } else {
+          showToast("Account created! Check email to verify.");
+        }
         close();
       } catch (err) { showToast(err.message); }
     });
 
     const lo = document.getElementById("authLogoutBtn");
-    if (lo) lo.addEventListener("click", () => {
+    if (lo) lo.addEventListener("click", async () => {
+      if (sbConnected && sbSession?.access_token) {
+        fetch(`${CFG.supabase.url}/auth/v1/logout`, {
+          method: "POST",
+          headers: { apikey: CFG.supabase.anonKey, Authorization: `Bearer ${sbSession.access_token}` }
+        }).catch(() => {});
+      }
+      saveSbSession(null);
       state.user = { email: "", name: "Guest", role: "trial", signedIn: false, trialStartedAt: state.user.trialStartedAt };
       saveState();
       updateChrome();
@@ -1430,7 +1670,20 @@ QUICK ECOSYSTEM LINKS:
     });
   }
 
-  function applySignedInUser(email) {
+  async function applySignedInUser(email, sessionData) {
+    if (sessionData && sessionData.access_token) {
+      saveSbSession({
+        access_token: sessionData.access_token,
+        refresh_token: sessionData.refresh_token || "",
+        expires_at: sessionData.expires_at || (Math.floor(Date.now() / 1000) + 3600)
+      });
+      const synced = await syncProfileFromSupabase();
+      if (synced) {
+        renderView();
+        showToast(state.user.role === "owner" ? "Owner unlimited mode verified!" : "Signed in — server quota active");
+        return;
+      }
+    }
     const owner = isOwnerEmail(email);
     state.user = {
       email,
@@ -1470,7 +1723,8 @@ QUICK ECOSYSTEM LINKS:
 
   function openCheckoutModal(amt, symbol, period, currency) {
     const modal = document.getElementById("modalRoot");
-    const autoReady = Boolean(CFG.payments.autoRenewBackendReady && CFG.payments.autoRenewApiBase);
+    const autoReady = isLiveSubsReady();
+    const apiBase = getBackendBase();
     const upiUrl = `upi://pay?pa=${encodeURIComponent(CFG.payments.upiId)}&pn=${encodeURIComponent(CFG.payments.upiPayeeName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("DarkPlus AI Pro Advance")}`;
     modal.innerHTML = `
       <div class="modal-backdrop" id="coBackdrop">
@@ -1514,9 +1768,9 @@ QUICK ECOSYSTEM LINKS:
                 <label for="payUtr">UTR / Razorpay Payment Reference ID</label>
                 <input class="input mono" id="payUtr" placeholder="e.g., 436128945102 or pay_..." />
               </div>
-              <button class="btn btn-secondary btn-full" id="submitUtrBtn">Send Receipt for Pro Activation</button>
+              <button class="btn btn-secondary btn-full" id="submitUtrBtn">Copy Receipt &amp; Open Gmail Web</button>
               <p style="font-size:11.5px;color:var(--ink-muted);margin:8px 0 0;">
-                Saves your reference &amp; opens an email to <strong>${escapeHtml(CFG.supportEmail)}</strong> for manual verification (until Razorpay Subscriptions auto-renew API keys are deployed).
+                Saves &amp; copies your receipt and opens Gmail Web Compose for <strong>${escapeHtml(CFG.supportEmail)}</strong> (manual activation until live Razorpay Subscriptions keys are deployed on Render).
               </p>
             </div>
           </div>
@@ -1537,10 +1791,11 @@ QUICK ECOSYSTEM LINKS:
     const subBtn = document.getElementById("startAutoRenewBtn");
     if (subBtn) subBtn.addEventListener("click", async () => {
       const email = document.getElementById("payEmail").value.trim() || state.user.email;
+      if (!email || !email.includes("@")) return showToast("Enter your account email first");
       try {
         subBtn.disabled = true;
         subBtn.textContent = "Creating subscription...";
-        const res = await fetch(`${CFG.payments.autoRenewApiBase.replace(/\/$/, "")}/api/create-subscription`, {
+        const res = await fetch(`${apiBase}/api/create-subscription`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, currency, cycle: state.billingCycle, noRefundAccepted: true })
@@ -1660,6 +1915,9 @@ QUICK ECOSYSTEM LINKS:
 
     updateChrome();
     renderView();
+    checkSupabaseSchema();
+    fetchBackendStatus();
+    if (sbSession?.access_token) syncProfileFromSupabase();
   }
 
   init();

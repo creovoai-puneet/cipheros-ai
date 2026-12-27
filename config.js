@@ -27,6 +27,12 @@ window.HARKFLOW_CONFIG = {
     autoRenewApiBase: ""
   },
 
+  // Optional DarkPlus AI Backend URL (Render Free deployment of server/index.js)
+  // Powers server-side Gemini/Groq proxy + live Razorpay Subscriptions without exposing keys
+  backend: {
+    apiBase: ""
+  },
+
   pricing: {
     IN: {
       currency: "INR",
@@ -44,10 +50,13 @@ window.HARKFLOW_CONFIG = {
     }
   },
 
-  // Optional Supabase Cloud Auth + RLS Database (paste PUBLIC anon/publishable key only — NEVER secret key!)
+  // Supabase Cloud Auth + RLS Database (PUBLIC publishable/anon key ONLY — NEVER put secret key here!)
+  // Run supabase/schema.sql once in Supabase SQL Editor to activate server-side Owner/7-day trial locks.
   supabase: {
-    url: "",
-    anonKey: ""
+    url: "https://qsjkwsbdmbptxfppfuxj.supabase.co",
+    anonKey: "sb_publishable_cFF5jIOnLFfJpyvM1aB3uA_NzHChNJx",
+    profileTable: "darkplus_profiles",
+    quotaRpc: "darkplus_consume_quota"
   },
 
   // Built-in Cross-Promotion Hub (Puneet's live projects)

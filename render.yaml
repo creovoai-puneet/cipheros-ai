@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: darkplus-ai-backend
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: ""
+    startCommand: node index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ALLOWED_ORIGIN
+        value: "https://creovoai-puneet.github.io"
+      - key: SUPABASE_URL
+        value: "https://qsjkwsbdmbptxfppfuxj.supabase.co"
+      - key: SUPABASE_ANON_KEY
+        value: "sb_publishable_cFF5jIOnLFfJpyvM1aB3uA_NzHChNJx"
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_PLAN_ID_INR_MONTHLY
+        sync: false
+      - key: RAZORPAY_PLAN_ID_INR_ANNUAL
+        sync: false
+      - key: RAZORPAY_PLAN_ID_USD_MONTHLY
+        sync: false
+      - key: RAZORPAY_PLAN_ID_USD_ANNUAL
+        sync: false
