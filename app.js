@@ -1278,6 +1278,21 @@ QUICK ECOSYSTEM LINKS:
           <button class="btn btn-secondary btn-sm" id="resetLocalBtn">Reset Local Demo Data</button>
         </div>
       </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <h2 style="margin:0 0 10px;font-size:16px;">Share Honest Feedback or Review</h2>
+        <p style="font-size:13px;color:var(--ink-secondary);margin:0 0 12px;">Your review is uploaded directly to our live feedback board — no email app needed.</p>
+        <div class="form-row">
+          <div class="field"><label for="dpRevName">Your Name</label><input class="input" id="dpRevName" placeholder="e.g., Arjun" maxlength="70" /></div>
+          <div class="field"><label for="dpRevStars">Rating</label><select class="select" id="dpRevStars"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select></div>
+        </div>
+        <div class="field"><label for="dpRevText">Review / Feedback</label><textarea class="textarea" id="dpRevText" placeholder="Tell us what works or what we should improve..." maxlength="1000"></textarea></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary" id="dpRevSubmit">Upload Review Online</button>
+          <a class="btn btn-secondary btn-sm" href="https://mail.google.com/mail/?view=cm&to=Ghaintyaar5@gmail.com&su=DarkPlus%20AI%20Feedback" target="_blank" rel="noopener">Open Gmail Web ↗</a>
+          <span id="dpRevStatus" style="font-size:12.5px;color:var(--ink-muted);"></span>
+        </div>
+      </div>
     `;
 
     document.getElementById("saveAiBtn").addEventListener("click", () => {
@@ -1296,6 +1311,37 @@ QUICK ECOSYSTEM LINKS:
       updateChrome();
       renderSettings(root);
       showToast("Local state reset");
+    });
+    document.getElementById("dpRevSubmit").addEventListener("click", async () => {
+      const name = document.getElementById("dpRevName").value.trim();
+      const text = document.getElementById("dpRevText").value.trim();
+      const stars = Number(document.getElementById("dpRevStars").value) || 5;
+      const st = document.getElementById("dpRevStatus");
+      const btn = document.getElementById("dpRevSubmit");
+      if (name.length < 2 || text.length < 5) return showToast("Enter name & 5+ chars");
+      btn.disabled = true; btn.textContent = "Uploading...";
+      try {
+        const res = await fetch("https://qsjkwsbdmbptxfppfuxj.supabase.co/rest/v1/reviews", {
+          method: "POST",
+          headers: {
+            apikey: "sb_publishable_cFF5jIOnLFfJpyvM1aB3uA_NzHChNJx",
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({ name: `${name} (DarkPlus AI)`.slice(0, 80), text, stars })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        document.getElementById("dpRevName").value = "";
+        document.getElementById("dpRevText").value = "";
+        st.style.color = "var(--ok)";
+        st.textContent = "✓ Review uploaded successfully!";
+        showToast("Review uploaded!");
+      } catch (err) {
+        st.style.color = "var(--danger)";
+        st.textContent = `Upload failed (${err.message}). Try Gmail Web.`;
+      } finally {
+        btn.disabled = false; btn.textContent = "Upload Review Online";
+      }
     });
   }
 
@@ -1519,14 +1565,15 @@ QUICK ECOSYSTEM LINKS:
       const receipts = JSON.parse(localStorage.getItem("darkplus_payment_refs") || "[]");
       receipts.unshift({ email, utr, amount: `${symbol}${amt}${period}`, currency, noRefundAccepted: true, ts: new Date().toISOString() });
       localStorage.setItem("darkplus_payment_refs", JSON.stringify(receipts));
-      const subj = encodeURIComponent(`DarkPlus AI Pro Payment Verification — ${symbol}${amt}${period}`);
-      const body = encodeURIComponent(
+      const subj = `DarkPlus AI Pro Payment Verification — ${symbol}${amt}${period}`;
+      const bodyText =
         `Hi Puneet,\n\nI have completed my advance payment for DarkPlus AI Pro.\n` +
         `Account Email: ${email}\nPlan: ${symbol}${amt}${period} (${currency})\nUTR / Payment ID: ${utr}\n` +
-        `No-Refund Policy Accepted: YES\nDate: ${new Date().toISOString()}\n\nPlease verify and activate Pro access.`
-      );
-      window.location.href = `mailto:${CFG.supportEmail}?subject=${subj}&body=${body}`;
-      showToast("Reference saved! Opening email app...");
+        `No-Refund Policy Accepted: YES\nDate: ${new Date().toISOString()}\n\nPlease verify and activate Pro access.`;
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(CFG.supportEmail)}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(bodyText)}`;
+      copyText(bodyText, "Payment receipt copied!");
+      window.open(gmailUrl, "_blank", "noopener");
+      showToast("Receipt saved & copied! Send via Gmail Web.");
       close();
     });
   }
