@@ -96,6 +96,24 @@ window.HARKFLOW_CONFIG = {
       url: "https://creovoai-puneet.github.io/vyro-live/",
       cta: "Open VYRO",
       keywords: "video app, shorts streaming, creator studio, Android video"
+    },
+    {
+      id: "kashvo",
+      name: "KASHVO FINANCE",
+      category: "Fintech Marketplace",
+      tagline: "Your Complete Financial Network — connecting customers with verified Banks, NBFCs & authorized partners.",
+      url: "https://kashvo-in.cloud.run/",
+      cta: "Open KASHVO",
+      keywords: "indian fintech marketplace, personal loan comparison, RBI LSP, KASHVO FINANCE"
+    },
+    {
+      id: "nextube",
+      name: "NEXTUBE",
+      category: "Video & Creator Ecosystem",
+      tagline: "Your Videos. Your World. Global video sharing, streaming, and creator monetization platform.",
+      url: "https://creovoai-puneet.github.io/nextube/",
+      cta: "Open NEXTUBE",
+      keywords: "video sharing, streaming platform, creator monetization, NEXTUBE"
     }
   ]
 };
