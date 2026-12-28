@@ -76,7 +76,7 @@
       chat: [
         {
           role: "ai",
-          text: "Welcome to DarkPlus AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, VYRO).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini/Groq API key or connect the DarkPlus AI Backend in Settings for live LLM replies.",
+          text: "Welcome to CipherOS AI.\n\nCommand me to write Reels/Shorts scripts, captions, cold emails, SEO blogs, or promote your apps (LinkPitch, WORLDNEXA, Bandhan Matrimony, VYRO).\n\nNote: Running in Fast Template Engine mode. Add a free Gemini/Groq API key or connect the CipherOS AI Backend in Settings for live LLM replies.",
           engine: "SYSTEM",
           ts: Date.now()
         }
@@ -525,7 +525,7 @@
       }
     }
 
-    // 3. DarkPlus AI Backend Server Proxy (Gemini/Groq keys protected on Render + server-side quota)
+    // 3. CipherOS AI Backend Server Proxy (Gemini/Groq keys protected on Render + server-side quota)
     const base = getBackendBase();
     if (base && backendCaps.ok && backendCaps.aiLiveReady) {
       try {
@@ -661,7 +661,8 @@ ${linkPitchUrl}
 • Built-in cross-promotion across your live apps & channels
 • 7-day free trial, advance pro access & transparent pricing`;
 
-      case "seo":
+      case "seo": {
+        const cleanSeoTopic = topic.toLowerCase().replace(/^best\s+free\s+/i, "").replace(/\s+2026$/i, "").trim();
         return `// SEO BLUEPRINT & KEYWORD PACK
 FOCUS TOPIC: ${topic}
 
@@ -673,8 +674,8 @@ Discover the fastest, practical way to use ${topic} in 2026. Free tools, templat
 
 TARGET KEYWORDS:
 - Primary: ${topic.toLowerCase()}
-- Secondary: best free ${topic.toLowerCase()} 2026
-- Long-tail: how to use ${topic.toLowerCase()} on mobile free
+- Secondary: best free ${cleanSeoTopic} 2026
+- Long-tail: how to use ${cleanSeoTopic} on mobile free
 
 ARTICLE OUTLINE (H1 → H3):
 H1: ${topic} — Complete Beginner to Pro Guide (2026)
@@ -683,6 +684,7 @@ H1: ${topic} — Complete Beginner to Pro Guide (2026)
   H2: Top Free Tools & Templates (LinkPitch & WORLDNEXA)
   H2: Common Mistakes to Avoid
   H2: FAQ & Quick Checklist`;
+      }
 
       case "promo": {
         const match = promos.find(p => topic.toLowerCase().includes(p.name.toLowerCase().split(" ")[0])) || promos[0];
@@ -775,7 +777,7 @@ QUICK ECOSYSTEM LINKS:
         <p class="page-sub">Chat, draft scripts, design posters, write outreach emails, and promote your apps from one calm workspace.</p>
         <div class="command-box">
           <span class="cmd-prompt">&gt;_</span>
-          <textarea id="homeCmdInput" placeholder="Ask DarkPlus AI to draft a post, script, email, or promo..."></textarea>
+          <textarea id="homeCmdInput" placeholder="Ask CipherOS AI to draft a post, script, email, or promo..."></textarea>
           <button class="btn btn-primary" id="homeCmdRun">Ask</button>
         </div>
         <div class="quick-chips">
@@ -933,7 +935,7 @@ QUICK ECOSYSTEM LINKS:
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "Thinking..."; }
 
     const res = await callAI(
-      "You are DarkPlus AI, a sharp, practical assistant for creators, marketers and founders. Give crisp, actionable answers in the user's language (Hinglish or English).",
+      "You are CipherOS AI, a sharp, practical assistant for creators, marketers and founders. Give crisp, actionable answers in the user's language (Hinglish or English).",
       text,
       "chat"
     );
@@ -1021,7 +1023,7 @@ QUICK ECOSYSTEM LINKS:
       btn.disabled = true;
       btn.textContent = "Generating...";
 
-      const sys = `You are DarkPlus AI executing module "${active.name}". Write in ${lang}, optimized for ${platform}. Keep formatting crisp and ready to copy-paste.`;
+      const sys = `You are CipherOS AI executing module "${active.name}". Write in ${lang}, optimized for ${platform}. Keep formatting crisp and ready to copy-paste.`;
       const eng = activeEngineLabel();
       let res;
       if (eng.live) {
@@ -1516,7 +1518,7 @@ QUICK ECOSYSTEM LINKS:
             <input class="input mono" type="password" id="setGroq" value="${escapeHtml(state.ai.groqKey)}" placeholder="gsk_..." />
           </div>
           <div class="field">
-            <label for="setBackendUrl">DarkPlus AI Backend URL (optional Render URL)</label>
+            <label for="setBackendUrl">CipherOS AI Backend URL (optional Render URL)</label>
             <input class="input mono" type="url" id="setBackendUrl" value="${escapeHtml(state.ai.backendUrl)}" placeholder="https://darkplus-ai-backend.onrender.com" />
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1657,7 +1659,7 @@ QUICK ECOSYSTEM LINKS:
             "Content-Type": "application/json",
             Prefer: "return=representation"
           },
-          body: JSON.stringify({ name: `${name} (DarkPlus AI)`.slice(0, 80), text, stars })
+          body: JSON.stringify({ name: `${name} (CipherOS AI)`.slice(0, 80), text, stars })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         document.getElementById("dpRevName").value = "";
@@ -1833,7 +1835,7 @@ QUICK ECOSYSTEM LINKS:
     const modal = document.getElementById("modalRoot");
     const autoReady = isLiveSubsReady();
     const apiBase = getBackendBase();
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(CFG.payments.upiId)}&pn=${encodeURIComponent(CFG.payments.upiPayeeName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("DarkPlus AI Pro Advance")}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(CFG.payments.upiId)}&pn=${encodeURIComponent(CFG.payments.upiPayeeName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("CipherOS AI Pro Advance")}`;
     modal.innerHTML = `
       <div class="modal-backdrop" id="coBackdrop">
         <div class="modal-card">
@@ -1928,9 +1930,9 @@ QUICK ECOSYSTEM LINKS:
       const receipts = JSON.parse(localStorage.getItem("darkplus_payment_refs") || "[]");
       receipts.unshift({ email, utr, amount: `${symbol}${amt}${period}`, currency, noRefundAccepted: true, ts: new Date().toISOString() });
       localStorage.setItem("darkplus_payment_refs", JSON.stringify(receipts));
-      const subj = `DarkPlus AI Pro Payment Verification — ${symbol}${amt}${period}`;
+      const subj = `CipherOS AI Pro Payment Verification — ${symbol}${amt}${period}`;
       const bodyText =
-        `Hi Puneet,\n\nI have completed my advance payment for DarkPlus AI Pro.\n` +
+        `Hi Puneet,\n\nI have completed my advance payment for CipherOS AI Pro.\n` +
         `Account Email: ${email}\nPlan: ${symbol}${amt}${period} (${currency})\nUTR / Payment ID: ${utr}\n` +
         `No-Refund Policy Accepted: YES\nDate: ${new Date().toISOString()}\n\nPlease verify and activate Pro access.`;
       const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(CFG.supportEmail)}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(bodyText)}`;
