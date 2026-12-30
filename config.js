@@ -5,9 +5,9 @@
 window.HARKFLOW_CONFIG = {
   appName: "CipherOS AI",
   tagline: "PERSONAL AI WORKSPACE",
-  supportEmail: "Ghaintyaar5@gmail.com",
+  supportEmail: "puneettakkar293@gmail.com",
   ownerEmails: [
-    "ghaintyaar5@gmail.com",
+    "puneettakkar293@gmail.com",
     "takkar.puneet123@gmail.com"
   ],
 

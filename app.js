@@ -1563,7 +1563,7 @@ QUICK ECOSYSTEM LINKS:
         <div class="field"><label for="dpRevText">Review / Feedback</label><textarea class="textarea" id="dpRevText" placeholder="Tell us what works or what we should improve..." maxlength="1000"></textarea></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-primary" id="dpRevSubmit">Upload Review Online</button>
-          <a class="btn btn-secondary btn-sm" href="https://mail.google.com/mail/?view=cm&to=Ghaintyaar5@gmail.com&su=DarkPlus%20AI%20Feedback" target="_blank" rel="noopener">Open Gmail Web ↗</a>
+          <a class="btn btn-secondary btn-sm" href="https://mail.google.com/mail/?view=cm&to=puneettakkar293@gmail.com&su=DarkPlus%20AI%20Feedback" target="_blank" rel="noopener">Open Gmail Web ↗</a>
           <span id="dpRevStatus" style="font-size:12.5px;color:var(--ink-muted);"></span>
         </div>
       </div>
