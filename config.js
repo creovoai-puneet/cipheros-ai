@@ -66,7 +66,7 @@ window.HARKFLOW_CONFIG = {
       name: "LinkPitch",
       category: "Creator Platform",
       tagline: "Free creator bio-link, media kit & Reel/YouTube rate card with direct brand sponsorships.",
-      url: "https://creovoai-puneet.github.io/linkpitch/",
+      url: "https://linkpitch-app.cloud.run/",
       cta: "Open LinkPitch",
       keywords: "creator media kit, free bio link, brand deals, instagram sponsorships"
     },
@@ -111,7 +111,7 @@ window.HARKFLOW_CONFIG = {
       name: "NEXTUBE",
       category: "Video & Creator Ecosystem",
       tagline: "Your Videos. Your World. Global video sharing, streaming, and creator monetization platform.",
-      url: "https://creovoai-puneet.github.io/nextube/",
+      url: "https://nextube.cloud.run/",
       cta: "Open NEXTUBE",
       keywords: "video sharing, streaming platform, creator monetization, NEXTUBE"
     }

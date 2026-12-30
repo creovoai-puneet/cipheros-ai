@@ -89,7 +89,7 @@
           platform: "YouTube Shorts",
           date: todayStr(),
           status: "ready",
-          text: "Hook: Yeh 3 free websites mobile pe save kar lo!\n1. Canva.com\n2. LinkPitch (creovoai-puneet.github.io/linkpitch)\n3. WORLDNEXA (worldnexa.onrender.com)\nCTA: Links pinned comment mein hain. Explore all apps: creovoai-puneet.github.io"
+          text: "Hook: Yeh 3 free websites mobile pe save kar lo!\n1. Canva.com\n2. LinkPitch (linkpitch-app.cloud.run)\n3. WORLDNEXA (worldnexa.onrender.com)\nCTA: Links pinned comment mein hain. Explore all apps: creovoai-puneet.github.io"
         },
         {
           id: "q_seed_2",
@@ -97,7 +97,7 @@
           platform: "Instagram",
           date: todayStr(),
           status: "draft",
-          text: "Stop losing brand deals in DMs! Create your free creator media kit & Reel rate card in 60 seconds with LinkPitch (0% commission). Link: https://creovoai-puneet.github.io/linkpitch/"
+          text: "Stop losing brand deals in DMs! Create your free creator media kit & Reel rate card in 60 seconds with LinkPitch (0% commission). Link: https://linkpitch-app.cloud.run/"
         }
       ],
       poster: {
@@ -573,7 +573,7 @@
     const dur = opts.duration || "30s";
     const platform = opts.platform || "YouTube Shorts";
     const promos = getAllPromos();
-    const linkPitchUrl = promos[0]?.url || "https://creovoai-puneet.github.io/linkpitch/";
+    const linkPitchUrl = promos[0]?.url || "https://linkpitch-app.cloud.run/";
     const worldnexaUrl = promos[1]?.url || "https://worldnexa.onrender.com";
 
     switch (toolId) {
