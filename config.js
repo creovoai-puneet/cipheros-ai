@@ -84,7 +84,7 @@ window.HARKFLOW_CONFIG = {
       name: "Bandhan Matrimony",
       category: "Matrimony App",
       tagline: "Modern Indian matchmaking portal with privacy-first profiles and transparent plans.",
-      url: "https://creovoai-puneet.github.io/bandhan-matrimony/",
+      url: "https://bandhan-matrimony.cloud.run/",
       cta: "View Bandhan",
       keywords: "indian matrimony app, serious matchmaking, verified profiles"
     },
